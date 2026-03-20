@@ -23,21 +23,57 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import org.osmdroid.config.Configuration
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Initialisation osmdroid
+        Configuration.getInstance().load(
+            applicationContext,
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext)
+        )
+        Configuration.getInstance().userAgentValue = packageName
+
         setContent {
             MaterialTheme {
                 val navController = rememberNavController()
                 val viewModel: VeloViewModel = viewModel()
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route
+                val bottomItems = listOf(BottomNavItem.Liste, BottomNavItem.Carte)
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (currentRoute in bottomItems.map { it.route }) {
+                            NavigationBar {
+                                bottomItems.forEach { item ->
+                                    NavigationBarItem(
+                                        selected = currentRoute == item.route,
+                                        onClick = {
+                                            navController.navigate(item.route) {
+                                                popUpTo(Routes.HOME) { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = { Icon(item.icon, item.label) },
+                                        label = { Text(item.label) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                ) { innerPadding ->
                     NavHost(
                         navController = navController,
                         startDestination = Routes.HOME,
@@ -52,8 +88,18 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                        composable(Routes.MAP) {
+                            MapScreen(
+                                viewModel = viewModel,
+                                onMarkerClick = { record ->
+                                    val index = viewModel.stations.value.indexOf(record)
+                                    navController.navigate(Routes.detail(index))
+                                }
+                            )
+                        }
                         composable(Routes.DETAIL) { backStackEntry ->
-                            val id = backStackEntry.arguments?.getString("stationId")?.toInt() ?: 0
+                            val id = backStackEntry.arguments
+                                ?.getString("stationId")?.toInt() ?: 0
                             DetailScreen(
                                 viewModel = viewModel,
                                 stationIndex = id,
@@ -88,7 +134,6 @@ fun HomeScreen(
         android.Manifest.permission.ACCESS_FINE_LOCATION
     )
 
-    // --- FILTRAGE + TRI ---
     val stationsFiltrees = stations
         .filter { it.fields.nom.contains(searchQuery, ignoreCase = true) }
         .let { liste ->
@@ -103,7 +148,6 @@ fun HomeScreen(
         }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Barre de recherche + Refresh
         Row(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -125,7 +169,6 @@ fun HomeScreen(
             }
         }
 
-        // Bouton Pres de moi
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             FilterChip(
                 selected = sortByDistance,
@@ -153,7 +196,6 @@ fun HomeScreen(
             color = Color.Gray
         )
 
-        // Liste
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(stationsFiltrees) { record ->
                 val loc = userLocation
