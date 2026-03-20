@@ -51,6 +51,15 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     implementation("androidx.compose.material:material-icons-extended")
+    // ViewModel + Lifecycle
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+    // Navigation Compose
+    implementation("androidx.navigation:navigation-compose:2.7.7")
+    // Geolocalisation
+    implementation("com.google.android.gms:play-services-location:21.2.0")
+    // Permissions (Accompanist)
+    implementation("com.google.accompanist:accompanist-permissions:0.32.0")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
