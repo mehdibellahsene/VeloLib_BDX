@@ -17,23 +17,22 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 class VeloViewModel : ViewModel() {
 
-    // --- ETATS INTERNES ---
     private val _stations = MutableStateFlow(listOf<V3Record>())
     private val _isRefreshing = MutableStateFlow(false)
     private val _messageStatus = MutableStateFlow("Chargement...")
     private val _searchQuery = MutableStateFlow("")
     private val _userLocation = MutableStateFlow<Location?>(null)
     private val _sortByDistance = MutableStateFlow(false)
+    private val _favorites = MutableStateFlow(setOf<String>())
 
-    // --- ETATS EXPOSES ---
     val stations: StateFlow<List<V3Record>> = _stations.asStateFlow()
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     val messageStatus: StateFlow<String> = _messageStatus.asStateFlow()
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
     val userLocation: StateFlow<Location?> = _userLocation.asStateFlow()
     val sortByDistance: StateFlow<Boolean> = _sortByDistance.asStateFlow()
+    val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
 
-    // --- CLIENT API ---
     private val api: VeloApi = Retrofit.Builder()
         .baseUrl("https://opendata.bordeaux-metropole.fr/")
         .addConverterFactory(GsonConverterFactory.create())
@@ -41,6 +40,22 @@ class VeloViewModel : ViewModel() {
         .create(VeloApi::class.java)
 
     init { loadData() }
+
+    fun loadFavorites(context: Context) {
+        val prefs = context.getSharedPreferences("velolib_prefs", Context.MODE_PRIVATE)
+        _favorites.value = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
+    }
+
+    fun toggleFavorite(context: Context, stationName: String) {
+        val current = _favorites.value.toMutableSet()
+        if (current.contains(stationName)) current.remove(stationName)
+        else current.add(stationName)
+        _favorites.value = current
+        context.getSharedPreferences("velolib_prefs", Context.MODE_PRIVATE)
+            .edit().putStringSet("favorites", current).apply()
+    }
+
+    fun isFavorite(stationName: String): Boolean = _favorites.value.contains(stationName)
 
     fun loadData() {
         viewModelScope.launch {
@@ -59,13 +74,9 @@ class VeloViewModel : ViewModel() {
         }
     }
 
-    fun onSearchQueryChange(query: String) {
-        _searchQuery.value = query
-    }
+    fun onSearchQueryChange(query: String) { _searchQuery.value = query }
 
-    fun toggleSortByDistance() {
-        _sortByDistance.value = !_sortByDistance.value
-    }
+    fun toggleSortByDistance() { _sortByDistance.value = !_sortByDistance.value }
 
     @SuppressLint("MissingPermission")
     fun fetchUserLocation(context: Context) {

@@ -63,6 +63,8 @@ dependencies {
     // osmdroid (carte OpenStreetMap)
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.preference:preference:1.2.0")
+    // Widget (Glance)
+    implementation("androidx.glance:glance-appwidget:1.0.0")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
